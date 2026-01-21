@@ -1,0 +1,15 @@
+# 数据集配置文件 - 本地路径版本
+# 用于本地conda环境训练
+
+# 数据集根目录（绝对路径）
+path: D:\FT_YOLOV8_file\workspace\dataset\jsjd_dataset
+
+# 训练、验证、测试集路径 (相对于path)
+train: images/train
+val: images/val
+
+# 类别数量
+nc: 5
+
+# 类别名称
+names: ['foundation','foundation1', 'tower', 'tower1', 'wiring']
