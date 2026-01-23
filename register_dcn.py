@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-注册 DCNv2 模块到 Ultralytics YOLOv8
+注册 DCNv2 + SE 注意力模块到 Ultralytics YOLOv8
 
 使用方法:
     1. 首先运行此脚本注册模块:
@@ -8,7 +8,8 @@
 
     2. 然后使用自定义配置训练:
        from ultralytics import YOLO
-       model = YOLO('configs/yolov8_dcn.yaml')
+       model = YOLO('configs/yolov8_dcn.yaml')      # DCNv2
+       model = YOLO('configs/yolov8_dcn_se.yaml')   # DCNv2 + SE
        model.train(data='dataset.yaml', epochs=100)
 
 注意:
@@ -72,12 +73,13 @@ def register_dcn_module():
 
     # 添加导入
     if 'C2f_DCN' not in content:
-        # 在文件末尾添加 C2f_DCN 类
+        # 在文件末尾添加 C2f_DCN 和 SE 类
         dcn_class_code = '''
 
-# DCNv2 可变形卷积模块
+# DCNv2 可变形卷积模块 + SE 注意力机制
 try:
     from .dcnv2.dcn_v2 import DCNv2, DCNv2Pack, C2f_DCN, Bottleneck_DCN
+    from .dcnv2.se_attention import SE, C2f_SE
     HAS_DCN = True
 except ImportError:
     HAS_DCN = False
@@ -85,7 +87,17 @@ except ImportError:
     class C2f_DCN(nn.Module):
         """C2f_DCN 占位符 - 需要安装 DCNv2 扩展"""
         def __init__(self, *args, **kwargs):
-            raise ImportError("DCNv2 模块未正确安装，请运行: python dcnv2/setup.py build_ext --inplace")
+            raise ImportError("DCNv2 模块未正确安装，请运行: python register_dcn.py")
+
+    class SE(nn.Module):
+        """SE 占位符"""
+        def __init__(self, *args, **kwargs):
+            raise ImportError("SE 模块未正确安装，请运行: python register_dcn.py")
+
+    class C2f_SE(nn.Module):
+        """C2f_SE 占位符"""
+        def __init__(self, *args, **kwargs):
+            raise ImportError("SE 模块未正确安装，请运行: python register_dcn.py")
 '''
         content += dcn_class_code
 
@@ -93,7 +105,7 @@ except ImportError:
         if '__all__ = (' in content:
             content = content.replace(
                 '"TorchVision",',
-                '"TorchVision",\n    "C2f_DCN",'
+                '"TorchVision",\n    "C2f_DCN",\n    "SE",\n    "C2f_SE",'
             )
 
         with open(block_file, 'w', encoding='utf-8') as f:
@@ -112,14 +124,14 @@ except ImportError:
         if 'from .block import (' in content:
             content = content.replace(
                 'from .block import (',
-                'from .block import (\n    C2f_DCN,'
+                'from .block import (\n    C2f_DCN,\n    SE,\n    C2f_SE,'
             )
 
         # 添加到 __all__
         if '"TorchVision",' in content:
             content = content.replace(
                 '"TorchVision",',
-                '"TorchVision",\n    "C2f_DCN",'
+                '"TorchVision",\n    "C2f_DCN",\n    "SE",\n    "C2f_SE",'
             )
 
         with open(init_file, 'w', encoding='utf-8') as f:
@@ -138,7 +150,7 @@ except ImportError:
         if 'C2f,' in content and 'C2f_DCN' not in content:
             content = content.replace(
                 'C2f,',
-                'C2f,\n    C2f_DCN,'
+                'C2f,\n    C2f_DCN,\n    SE,\n    C2f_SE,'
             )
 
         # 添加到 base_modules
@@ -146,7 +158,7 @@ except ImportError:
             # 在 base_modules frozenset 中添加
             content = content.replace(
                 '            C2f,\n',
-                '            C2f,\n            C2f_DCN,\n'
+                '            C2f,\n            C2f_DCN,\n            SE,\n            C2f_SE,\n'
             )
 
         # 添加到 repeat_modules
@@ -172,13 +184,16 @@ except ImportError:
             f.write(content)
         print(f"已修改: {tasks_file}")
 
-    print("\n===== DCNv2 模块注册完成 =====")
+    print("\n===== DCNv2 + SE 注意力模块注册完成 =====")
     print("\n后续步骤:")
     print("1. 编译 CUDA 扩展 (可选，用于 GPU 加速):")
     print("   cd dcnv2 && python setup.py build_ext --inplace")
     print("\n2. 使用 DCNv2 模型配置训练:")
     print("   from ultralytics import YOLO")
     print("   model = YOLO('configs/yolov8_dcn.yaml')")
+    print("   model.train(data='dataset.yaml', epochs=100)")
+    print("\n3. 使用 DCNv2 + SE 注意力模型配置训练:")
+    print("   model = YOLO('configs/yolov8_dcn_se.yaml')")
     print("   model.train(data='dataset.yaml', epochs=100)")
 
 
