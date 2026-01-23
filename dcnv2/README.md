@@ -169,25 +169,25 @@ results = model.predict('image.jpg')
 python register_dcn.py
 
 # 2. 测试模块
-python train_dcn.py --test
+python train_dcn_se.py --test
 
 # 3. 开始训练
-python train_dcn.py --train
+python train_dcn_se.py --train
 ```
 
 ### Docker 环境
 
 ```bash
 # 一键测试
-docker run --rm -v "D:\FT_YOLOV8_file\workspace:/workspace" -w /workspace yolov8:v8.25.0 bash -c "python register_dcn.py && python train_dcn.py --test"
+docker run --rm -v "D:\FT_YOLOV8_file\workspace:/workspace" -w /workspace yolov8:v8.25.0 bash -c "python register_dcn.py && python train_dcn_se.py --test"
 
 # 进入容器交互
 docker run -it --rm -v "D:\FT_YOLOV8_file\workspace:/workspace" -w /workspace yolov8:v8.25.0 bash
 
 # 在容器内
 python register_dcn.py
-python train_dcn.py --test
-python train_dcn.py --train
+python train_dcn_se.py --test
+python train_dcn_se.py --train
 ```
 
 ### Docker CPU 训练（小参数）

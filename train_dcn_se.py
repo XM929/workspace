@@ -7,25 +7,27 @@
 - SE: Neck 特征融合后添加 SE 注意力
 
 使用前准备:
-1. 运行 register_dcn.py 注册模块
+1. 运行 register_all.py 注册所有模块（DCNv2 + SE + GAM）
 2. (可选) 编译 CUDA 扩展以获得 GPU 加速
 
 用法:
-    python train_dcn.py           # 检查模块可用性
-    python train_dcn.py --test    # 测试模型创建
-    python train_dcn.py --train   # 开始训练 (DCNv2)
-    python train_dcn.py --train-se  # 开始训练 (DCNv2 + SE)
+    python train_dcn_se.py           # 检查模块可用性
+    python train_dcn_se.py --test    # 测试模型创建
+    python train_dcn_se.py --train   # 开始训练 (DCNv2)
+    python train_dcn_se.py --train-se  # 开始训练 (DCNv2 + SE)
 
 
 使用docker验证
 docker run -it --rm -v "D:\FT_YOLOV8_file\workspace:/workspace" -w /workspace yolov8:v8.25.0 bash
-python register_dcn.py 
+python register_all.py 
 
 """
 
 import os
 import sys
+import yaml
 import torch
+from pathlib import Path
 
 # 添加 dcnv2 目录到路径
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -105,12 +107,26 @@ def check_dcn_available():
     return True
 
 
-def train_with_dcn():
+def train_with_dcn(hyp_path='configs/hyp_dcn_se.yaml'):
     """使用 DCNv2 模型进行训练"""
     from ultralytics import YOLO
 
+    # 加载超参数配置
+    hyp_file = Path(hyp_path)
+    if not hyp_file.exists():
+        print(f"警告: 找不到超参数配置文件 {hyp_path}，使用默认参数")
+        train_args = {}
+    else:
+        print(f"\n加载超参数配置: {hyp_path}")
+        with open(hyp_file, 'r', encoding='utf-8') as f:
+            train_args = yaml.safe_load(f)
+
+        # 移除不需要传递给 train() 的参数
+        for key in ['task', 'mode', 'model', 'save_dir', 'cfg', 'tracker']:
+            train_args.pop(key, None)
+
     # 模型配置路径
-    model_yaml = 'configs/yolov8_dcn.yaml'
+    model_yaml = train_args.pop('model', 'configs/yolov8_dcn.yaml')
 
     # 检查配置文件是否存在
     if not os.path.exists(model_yaml):
@@ -133,34 +149,38 @@ def train_with_dcn():
         import platform
         if platform.system() == 'Linux' and os.path.exists('/workspace'):
             # Docker 环境
-            data_yaml = 'dataset_docker.yaml'
+            data_yaml = train_args.get('data', 'dataset_docker.yaml')
+            if 'dataset_local.yaml' in data_yaml:
+                data_yaml = data_yaml.replace('dataset_local.yaml', 'dataset_docker.yaml')
             print("检测到 Docker 环境，使用 dataset_docker.yaml")
         else:
             # Windows 本地环境
-            data_yaml = 'dataset_local.yaml'
+            data_yaml = train_args.get('data', 'dataset_local.yaml')
             print("检测到本地环境，使用 dataset_local.yaml")
 
-        # 训练参数
-        train_args = {
-            'data': data_yaml,
-            'epochs': 100,               # 训练轮数
-            'imgsz': 640,                # 图像大小
-            'batch': 16,                 # 批次大小
-            'device': '0' if torch.cuda.is_available() else 'cpu',
-            'workers': 4,
-            'project': 'results',
-            'name': 'yolov8_dcn_experiment',
-            'exist_ok': True,
-        }
+        train_args['data'] = data_yaml
 
-        print(f"\n训练参数: {train_args}")
+        # 设置设备（如果配置文件中为空）
+        if 'device' not in train_args or train_args['device'] is None:
+            train_args['device'] = '0' if torch.cuda.is_available() else 'cpu'
+
+        # 打印关键训练参数
+        print(f"\n训练参数:")
+        print(f"  Epochs: {train_args.get('epochs', 100)}")
+        print(f"  Batch: {train_args.get('batch', 16)}")
+        print(f"  Image Size: {train_args.get('imgsz', 640)}")
+        print(f"  Optimizer: {train_args.get('optimizer', 'auto')}")
+        print(f"  Learning Rate: {train_args.get('lr0', 0.01)}")
+        print(f"  Device: {train_args.get('device', 'cpu')}")
+        print(f"  Data: {data_yaml}")
+
         print(f"\n开始训练...")
 
         # 开始训练
         results = model.train(**train_args)
 
         print("\n训练完成!")
-        print(f"结果保存在: results/yolov8_dcn_experiment/")
+        print(f"结果保存在: {train_args.get('project', 'results')}/{train_args.get('name', 'train')}/")
 
         return results
 
@@ -224,11 +244,26 @@ def test_model_only():
     return True
 
 
-def train_with_dcn_se():
+def train_with_dcn_se(hyp_path='configs/hyp_dcn_se.yaml'):
     """使用 DCNv2 + SE 模型进行训练"""
     from ultralytics import YOLO
 
-    model_yaml = 'configs/yolov8_dcn_se.yaml'
+    # 加载超参数配置
+    hyp_file = Path(hyp_path)
+    if not hyp_file.exists():
+        print(f"警告: 找不到超参数配置文件 {hyp_path}，使用默认参数")
+        train_args = {}
+    else:
+        print(f"\n加载超参数配置: {hyp_path}")
+        with open(hyp_file, 'r', encoding='utf-8') as f:
+            train_args = yaml.safe_load(f)
+
+        # 移除不需要传递给 train() 的参数
+        for key in ['task', 'mode', 'model', 'save_dir', 'cfg', 'tracker']:
+            train_args.pop(key, None)
+
+    # 确保使用正确的模型配置
+    model_yaml = train_args.pop('model', 'configs/yolov8_dcn_se.yaml')
 
     if not os.path.exists(model_yaml):
         print(f"错误: 找不到模型配置文件 {model_yaml}")
@@ -242,33 +277,38 @@ def train_with_dcn_se():
         print("\n模型结构摘要:")
         model.info()
 
-        # 自动检测环境
+        # 自动检测环境并更新数据集路径
         import platform
         if platform.system() == 'Linux' and os.path.exists('/workspace'):
-            data_yaml = 'dataset_docker.yaml'
+            data_yaml = train_args.get('data', 'dataset_docker.yaml')
+            if 'dataset_local.yaml' in data_yaml:
+                data_yaml = data_yaml.replace('dataset_local.yaml', 'dataset_docker.yaml')
             print("检测到 Docker 环境，使用 dataset_docker.yaml")
         else:
-            data_yaml = 'dataset_local.yaml'
+            data_yaml = train_args.get('data', 'dataset_local.yaml')
             print("检测到本地环境，使用 dataset_local.yaml")
 
-        train_args = {
-            'data': data_yaml,
-            'epochs': 100,
-            'imgsz': 640,
-            'batch': 16,
-            'device': '0' if torch.cuda.is_available() else 'cpu',
-            'workers': 4,
-            'project': 'results',
-            'name': 'yolov8_dcn_se_experiment',
-            'exist_ok': True,
-        }
+        train_args['data'] = data_yaml
 
-        print(f"\n训练参数: {train_args}")
+        # 设置设备（如果配置文件中为空）
+        if 'device' not in train_args or train_args['device'] is None:
+            train_args['device'] = '0' if torch.cuda.is_available() else 'cpu'
+
+        # 打印关键训练参数
+        print(f"\n训练参数:")
+        print(f"  Epochs: {train_args.get('epochs', 100)}")
+        print(f"  Batch: {train_args.get('batch', 16)}")
+        print(f"  Image Size: {train_args.get('imgsz', 640)}")
+        print(f"  Optimizer: {train_args.get('optimizer', 'auto')}")
+        print(f"  Learning Rate: {train_args.get('lr0', 0.01)}")
+        print(f"  Device: {train_args.get('device', 'cpu')}")
+        print(f"  Data: {data_yaml}")
+
         print(f"\n开始训练...")
 
         results = model.train(**train_args)
         print("\n训练完成!")
-        print(f"结果保存在: results/yolov8_dcn_se_experiment/")
+        print(f"结果保存在: {train_args.get('project', 'results')}/{train_args.get('name', 'train')}/")
 
         return results
 
@@ -289,30 +329,53 @@ if __name__ == '__main__':
     # 检查模块是否可用
     if not check_dcn_available():
         print("\n模块不可用，请先运行:")
-        print("  python register_dcn.py")
+        print("  python register_all.py")
         sys.exit(1)
 
     # 命令行参数处理
+    hyp_path = 'configs/hyp_dcn_se.yaml'  # 默认超参数文件
+
     if len(sys.argv) > 1:
         if sys.argv[1] == '--test':
             print("\n运行模型测试...")
             test_model_only()
         elif sys.argv[1] == '--train':
+            # 检查是否有自定义超参数文件
+            if len(sys.argv) > 2 and sys.argv[2] == '--hyp':
+                hyp_path = sys.argv[3]
             print("\n开始训练 (DCNv2)...")
-            train_with_dcn()
+            train_with_dcn(hyp_path)
         elif sys.argv[1] == '--train-se':
+            # 检查是否有自定义超参数文件
+            if len(sys.argv) > 2 and sys.argv[2] == '--hyp':
+                hyp_path = sys.argv[3]
             print("\n开始训练 (DCNv2 + SE)...")
-            train_with_dcn_se()
+            train_with_dcn_se(hyp_path)
         else:
             print(f"\n未知参数: {sys.argv[1]}")
             print("用法:")
-            print("  python train_dcn.py             # 检查模块可用性")
-            print("  python train_dcn.py --test      # 测试模型创建")
-            print("  python train_dcn.py --train     # 训练 DCNv2 模型")
-            print("  python train_dcn.py --train-se  # 训练 DCNv2+SE 模型")
+            print("  python train_dcn_se.py                    # 检查模块可用性")
+            print("  python train_dcn_se.py --test             # 测试模型创建")
+            print("  python train_dcn_se.py --train            # 训练 DCNv2 模型（使用默认配置）")
+            print("  python train_dcn_se.py --train-se         # 训练 DCNv2+SE 模型（使用默认配置）")
+            print("  python train_dcn_se.py --train --hyp <config.yaml>   # 使用自定义配置训练")
+            print("  python train_dcn_se.py --train-se --hyp <config.yaml>  # 使用自定义配置训练")
+            print("\n默认超参数配置: configs/hyp_dcn_se.yaml")
+            print("修改训练参数请编辑该配置文件")
     else:
         print("\n用法:")
-        print("  python train_dcn.py             # 检查模块可用性")
-        print("  python train_dcn.py --test      # 测试模型创建")
-        print("  python train_dcn.py --train     # 训练 DCNv2 模型")
-        print("  python train_dcn.py --train-se  # 训练 DCNv2+SE 模型")
+        print("  python train_dcn_se.py                    # 检查模块可用性")
+        print("  python train_dcn_se.py --test             # 测试模型创建")
+        print("  python train_dcn_se.py --train            # 训练 DCNv2 模型（使用默认配置）")
+        print("  python train_dcn_se.py --train-se         # 训练 DCNv2+SE 模型（使用默认配置）")
+        print("  python train_dcn_se.py --train --hyp <config.yaml>   # 使用自定义配置训练")
+        print("  python train_dcn_se.py --train-se --hyp <config.yaml>  # 使用自定义配置训练")
+        print("\n默认超参数配置: configs/hyp_dcn_se.yaml")
+        print("修改训练参数请编辑该配置文件")
+        print("\n常用参数修改位置:")
+        print("  - 第5行: epochs (训练轮数)")
+        print("  - 第8行: batch (批次大小)")
+        print("  - 第9行: imgsz (图像大小)")
+        print("  - 第73行: lr0 (初始学习率)")
+        print("  - 第90行: degrees (旋转角度)")
+        print("  - 第91-96行: 数据增强参数")
