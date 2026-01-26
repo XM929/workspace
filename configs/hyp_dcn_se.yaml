@@ -8,21 +8,21 @@ mode: train            # 运行模式
 # ============== 训练设置 ==============
 model: configs/yolov8_dcn_se.yaml         # 模型配置文件路径
 data: dataset_local.yaml                  # 数据集配置文件 (Docker环境改为 dataset_docker.yaml)
-epochs: 200                               # 训练轮数
+epochs: 300                               # 训练轮数
 time: null                                # 训练时间 (小时)，设置后覆盖 epochs
 patience: 100                             # 早停耐心值
-batch: 16                                 # 批次大小
-imgsz: 640                                # 图像大小
+batch: 4                                # 批次大小
+imgsz: 1600                                # 图像大小
 save: true                                # 保存检查点
 save_period: -1                           # 保存间隔 (-1=仅保存best和last)
 cache: false                              # 缓存类型: ram, disk, false
 device: 0                                 # 设备 (0=GPU, cpu=CPU)
-workers: 8                                # 数据加载线程数
+workers: 4                                # 数据加载线程数
 project: results                          # 项目目录
 name: yolov8_dcn_se_experiment            # 实验名称
-exist_ok: true                            # 允许覆盖已存在的项目
-pretrained: true                          # 使用预训练权重 (true=自动, false=从头训练, 或指定路径如 yolov8s.pt)
-optimizer: AdamW                          # 优化器: SGD, Adam, AdamW, auto
+exist_ok: false                            # 允许覆盖已存在的项目
+pretrained: models/yolov8m.pt                          # 使用预训练权重 (true=自动, false=从头训练, 或指定路径如 yolov8s.pt)
+optimizer: auto                          # 优化器: SGD, Adam, AdamW, auto
 verbose: true                             # 详细输出
 seed: 0                                   # 随机种子
 deterministic: true                       # 确定性训练
