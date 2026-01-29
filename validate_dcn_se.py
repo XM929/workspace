@@ -71,12 +71,13 @@ def find_latest_model():
 
 
 def validate_model(model_path, data_yaml, args):
-    """在验证集上评估模型"""
+    """在验证集或测试集上评估模型"""
     print("\n" + "=" * 60)
-    print("开始验证模型")
+    print(f"开始{'测试' if args.split == 'test' else '验证'}模型")
     print("=" * 60)
     print(f"模型: {model_path}")
     print(f"数据集: {data_yaml}")
+    print(f"数据划分: {args.split} ({'测试集' if args.split == 'test' else '验证集'})")
     print(f"设备: {'GPU' if torch.cuda.is_available() else 'CPU'}")
 
     # 加载模型
@@ -90,12 +91,12 @@ def validate_model(model_path, data_yaml, args):
     # 验证参数
     val_args = {
         'data': data_yaml,
-        'split': 'val',
+        'split': args.split,  # 使用参数指定的 split (val 或 test)
         'batch': args.batch,
         'imgsz': args.imgsz,
         'device': 0 if torch.cuda.is_available() else 'cpu',
         'project': 'validation',
-        'name': f'{Path(model_path).parent.parent.name}_val',
+        'name': f'{Path(model_path).parent.parent.name}_{args.split}',  # 根据split命名文件夹
         'exist_ok': True,
         'save_json': args.save_json,
         'save_hybrid': False,
@@ -285,6 +286,7 @@ def main():
     parser.add_argument('--latest', action='store_true', help='使用最新的训练模型')
 
     # 验证参数
+    parser.add_argument('--split', type=str, default='val', choices=['val', 'test', 'train'], help='数据集划分 (val=验证集, test=测试集, train=训练集)')
     parser.add_argument('--batch', type=int, default=16, help='批次大小')
     parser.add_argument('--imgsz', type=int, default=640, help='图像大小')
     parser.add_argument('--conf', type=float, default=0.25, help='置信度阈值')

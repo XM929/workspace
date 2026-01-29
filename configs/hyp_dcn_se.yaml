@@ -21,7 +21,7 @@ workers: 4                                # 数据加载线程数
 project: results                          # 项目目录
 name: yolov8_dcn_se_experiment            # 实验名称
 exist_ok: false                            # 允许覆盖已存在的项目
-pretrained: models/yolov8m.pt                          # 使用预训练权重 (true=自动, false=从头训练, 或指定路径如 yolov8s.pt)
+pretrained: true                        # 使用预训练权重 (true=自动, false=从头训练, 或指定路径如 yolov8s.pt)
 optimizer: auto                          # 优化器: SGD, Adam, AdamW, auto
 verbose: true                             # 详细输出
 seed: 0                                   # 随机种子
