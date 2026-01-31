@@ -17,7 +17,7 @@ YOLOv8 DCNv2 + GAM 模型验证脚本
     python validate_dcn_gam.py --model best.pt --source test_image.jpg --predict
 
     # 推理整个文件夹
-    python validate_dcn_gam.py --model results/yolov8_dcn_gam_experiment/weights/best.pt --source dataset/test/images/ --predict
+    python validate_dcn_gam.py --model results/yolov8_dcn_gam_experiment3/weights/best.pt --source dataset/jsjd_dataset/test/images/ --predict
 
     # 使用最新训练的模型
     python validate_dcn_gam.py --latest

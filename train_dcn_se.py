@@ -16,6 +16,8 @@
     python train_dcn_se.py --train   # 开始训练 (DCNv2)
     python train_dcn_se.py --train-se  # 开始训练 (DCNv2 + SE)
 
+    # 2. 使用测试配置训练 5 轮docker
+    python train_dcn_se.py --train-se --hyp configs/hyp_test_5epochs.yaml
 
 使用docker验证
 docker run -it --rm -v "D:\FT_YOLOV8_file\workspace:/workspace" -w /workspace yolov8:v8.25.0 bash
@@ -121,12 +123,13 @@ def train_with_dcn(hyp_path='configs/hyp_dcn_se.yaml'):
         with open(hyp_file, 'r', encoding='utf-8') as f:
             train_args = yaml.safe_load(f)
 
-        # 移除不需要传递给 train() 的参数
-        for key in ['task', 'mode', 'model', 'save_dir', 'cfg', 'tracker']:
-            train_args.pop(key, None)
+    # 先提取 model 配置（如果 hyp 文件中指定了）
+    # 如果 hyp 文件没指定，使用默认的 DCNv2+SE 模型
+    model_yaml = train_args.pop('model', 'configs/yolov8_dcn_se.yaml')
 
-    # 模型配置路径
-    model_yaml = train_args.pop('model', 'configs/yolov8_dcn.yaml')
+    # 移除不需要传递给 train() 的参数（但不包括 model，已经处理了）
+    for key in ['task', 'mode', 'save_dir', 'cfg', 'tracker']:
+        train_args.pop(key, None)
 
     # 检查配置文件是否存在
     if not os.path.exists(model_yaml):
@@ -160,9 +163,18 @@ def train_with_dcn(hyp_path='configs/hyp_dcn_se.yaml'):
 
         train_args['data'] = data_yaml
 
-        # 设置设备（如果配置文件中为空）
-        if 'device' not in train_args or train_args['device'] is None:
-            train_args['device'] = '0' if torch.cuda.is_available() else 'cpu'
+        # 设置设备：强制根据实际 GPU 可用性设置
+        # 无论配置文件中设置什么，都检查实际的 CUDA 可用性
+        if torch.cuda.is_available():
+            # 配置文件中指定了设备号，使用指定的；否则使用 '0'
+            if train_args.get('device') and train_args['device'] != 'cpu':
+                train_args['device'] = train_args['device']
+            else:
+                train_args['device'] = '0'
+            print(f"CUDA 可用，使用 GPU: {train_args['device']}")
+        else:
+            train_args['device'] = 'cpu'
+            print("CUDA 不可用，使用 CPU 训练")
 
         # 打印关键训练参数
         print(f"\n训练参数:")
@@ -258,12 +270,13 @@ def train_with_dcn_se(hyp_path='configs/hyp_dcn_se.yaml'):
         with open(hyp_file, 'r', encoding='utf-8') as f:
             train_args = yaml.safe_load(f)
 
-        # 移除不需要传递给 train() 的参数
-        for key in ['task', 'mode', 'model', 'save_dir', 'cfg', 'tracker']:
-            train_args.pop(key, None)
-
-    # 确保使用正确的模型配置
+    # 先提取 model 配置（如果 hyp 文件中指定了）
+    # 如果 hyp 文件没指定，使用默认的 DCNv2+SE 模型
     model_yaml = train_args.pop('model', 'configs/yolov8_dcn_se.yaml')
+
+    # 移除不需要传递给 train() 的参数（但不包括 model，已经处理了）
+    for key in ['task', 'mode', 'save_dir', 'cfg', 'tracker']:
+        train_args.pop(key, None)
 
     if not os.path.exists(model_yaml):
         print(f"错误: 找不到模型配置文件 {model_yaml}")
@@ -290,9 +303,18 @@ def train_with_dcn_se(hyp_path='configs/hyp_dcn_se.yaml'):
 
         train_args['data'] = data_yaml
 
-        # 设置设备（如果配置文件中为空）
-        if 'device' not in train_args or train_args['device'] is None:
-            train_args['device'] = '0' if torch.cuda.is_available() else 'cpu'
+        # 设置设备：强制根据实际 GPU 可用性设置
+        # 无论配置文件中设置什么，都检查实际的 CUDA 可用性
+        if torch.cuda.is_available():
+            # 配置文件中指定了设备号，使用指定的；否则使用 '0'
+            if train_args.get('device') and train_args['device'] != 'cpu':
+                train_args['device'] = train_args['device']
+            else:
+                train_args['device'] = '0'
+            print(f"CUDA 可用，使用 GPU: {train_args['device']}")
+        else:
+            train_args['device'] = 'cpu'
+            print("CUDA 不可用，使用 CPU 训练")
 
         # 打印关键训练参数
         print(f"\n训练参数:")
