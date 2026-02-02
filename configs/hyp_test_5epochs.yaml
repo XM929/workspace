@@ -14,7 +14,7 @@ mode: train
   # python train_dcn_gam.py --train-gam --hyp configs/hyp_test_5epochs.yaml
   # 自动使用 configs/yolov8_dcn_gam.yaml
   
-data: dataset_docker.yaml                # Docker 环境
+data: dataset_local.yaml                 # 本地环境
 epochs: 5                                # 仅训练 5 轮测试
 time: null
 patience: 10
