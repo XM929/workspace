@@ -260,16 +260,16 @@ except ImportError:
     print("使用方法:")
     print("=" * 60)
     print("\n1. DCNv2 + SE (推荐用于轻量级/平衡场景)")
-    print("   python train_dcn_se.py --data dataset.yaml --model configs/yolov8_dcn_se.yaml")
+    print("   python train_dcn_se.py --train-se # 训练 DCNv2 + SE模型")
     print("\n2. DCNv2 + GAM (推荐用于高精度场景)")
-    print("   python train_dcn_gam.py --data dataset.yaml --model configs/yolov8_dcn_gam.yaml")
+    print("   python train_dcn_gam.py --train-gam # 训练 DCNv2 + GAM 模型")
 
     print("\n" + "=" * 60)
     print("说明:")
     print("=" * 60)
     print("- 注册了所有模块，可以灵活使用任意配置")
     print("- 不会使用的模块不会增加参数或计算量")
-    print("- 一个脚本搞定所有，无需多次注册")
+    print("- 一个脚本注册所有模块，无需多次注册")
 
 
 def restore_original():
