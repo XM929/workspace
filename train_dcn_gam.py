@@ -23,6 +23,10 @@ docker run -it --rm -v "D:\\FT_YOLOV8_file\\workspace:/workspace" -w /workspace 
 python register_all.py
 """
 
+
+# 继续训练：      yolo detect train resume model=results/yolov8_dcn_gam_experiment5/weights/last.pt
+# 继续训练到200： yolo detect train resume model=results/yolov8_dcn_gam_experiment5/weights/last.pt epochs=200
+
 import os
 import sys
 import yaml

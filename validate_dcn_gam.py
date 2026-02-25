@@ -17,7 +17,7 @@ YOLOv8 DCNv2 + GAM 模型验证脚本
     python validate_dcn_gam.py --model best.pt --source test_image.jpg --predict
 
     # 推理整个文件夹
-    python validate_dcn_gam.py --model results/yolov8_dcn_gam_experiment3/weights/best.pt --source dataset/jsjd_dataset/test/images/ --predict
+    python validate_dcn_gam.py --model results/1yolov8_dcn_gam_experiment3/weights/best.pt --source dataset/jsjd_dataset/test/images/ --predict
 
     # 使用最新训练的模型
     python validate_dcn_gam.py --latest
@@ -177,7 +177,7 @@ def predict_images(model_path, source, args):
         'imgsz': args.imgsz,
         'device': 0 if torch.cuda.is_available() else 'cpu',
         'save': True,
-        'save_txt': args.save_txt,
+        'save_txt': True,
         'save_conf': True,
         'save_crop': False,
         'show': False,
@@ -285,8 +285,8 @@ def main():
     # 验证参数
     parser.add_argument('--batch', type=int, default=16, help='批次大小')
     parser.add_argument('--imgsz', type=int, default=640, help='图像大小')
-    parser.add_argument('--conf', type=float, default=0.25, help='置信度阈值')
-    parser.add_argument('--iou', type=float, default=0.6, help='NMS IOU 阈值')
+    parser.add_argument('--conf', type=float, default=0.1, help='置信度阈值')
+    parser.add_argument('--iou', type=float, default=0.4, help='NMS IOU 阈值')
     parser.add_argument('--max-det', type=int, default=300, help='每张图最大检测数')
     parser.add_argument('--save-json', action='store_true', help='保存 COCO JSON 格式结果')
 

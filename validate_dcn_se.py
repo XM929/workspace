@@ -17,12 +17,11 @@ YOLOv8 DCNv2 + SE 模型验证脚本
     python validate_dcn_se.py --model best.pt --source test_image.jpg --predict
 
     # 推理整个文件夹
-    python validate_dcn_se.py --model results/yolov8_dcn_se_experiment/weights/best.pt --source dataset/jsjd_dataset/test/images/ --predict
+    python validate_dcn_se.py --model results/1yolov8_dcn_se_experiment/weights/best.pt --source dataset/jsjd_dataset/test/images/ --predict
 
-    D:/FT_YOLOV8_file/workspace/dataset/jsjd_dataset/test/images/
+    # 用最新模型直接在测试集图片上推理，生成预测结果
+    python validate_dcn_se.py --latest --source dataset/jsjd_dataset/test/images/ --predict
 
-    # 使用最新训练的模型
-    python validate_dcn_se.py --latest
 """
 
 import os
@@ -100,6 +99,8 @@ def validate_model(model_path, data_yaml, args):
         'exist_ok': True,
         'save_json': args.save_json,
         'save_hybrid': False,
+        'save_txt': args.save_txt,  # 添加 save_txt 参数支持
+        'save_conf': args.save_txt,  # 保存置信度
         'conf': args.conf,
         'iou': args.iou,
         'max_det': args.max_det,
@@ -180,7 +181,7 @@ def predict_images(model_path, source, args):
         'imgsz': args.imgsz,
         'device': 0 if torch.cuda.is_available() else 'cpu',
         'save': True,
-        'save_txt': args.save_txt,
+        'save_txt': True,
         'save_conf': True,
         'save_crop': False,
         'show': False,
@@ -289,8 +290,8 @@ def main():
     parser.add_argument('--split', type=str, default='val', choices=['val', 'test', 'train'], help='数据集划分 (val=验证集, test=测试集, train=训练集)')
     parser.add_argument('--batch', type=int, default=16, help='批次大小')
     parser.add_argument('--imgsz', type=int, default=640, help='图像大小')
-    parser.add_argument('--conf', type=float, default=0.25, help='置信度阈值')
-    parser.add_argument('--iou', type=float, default=0.6, help='NMS IOU 阈值')
+    parser.add_argument('--conf', type=float, default=0.1, help='置信度阈值')
+    parser.add_argument('--iou', type=float, default=0.4, help='NMS IOU 阈值')
     parser.add_argument('--max-det', type=int, default=300, help='每张图最大检测数')
     parser.add_argument('--save-json', action='store_true', help='保存 COCO JSON 格式结果')
 
