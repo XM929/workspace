@@ -1,0 +1,171 @@
+# YOLOv8 DCNv2 + SE 优化超参数配置 v2 - 降低误检率
+# 基于 hyp_dcn_se_1.yaml 优化，目标：提升准确率(Precision)，降低误检比
+#
+# 主要优化点：
+# 1. 降低学习率，使模型训练更稳定
+# 2. 增加正则化，防止过拟合导致的误检
+# 3. 调整损失权重，更注重分类准确性
+# 4. 减少过度数据增强，避免噪声
+# 5. 延长训练时间，充分收敛
+# 6. 优化验证IoU阈值
+
+# ============== 基础设置 ==============
+task: detect           # YOLO 任务类型
+mode: train            # 运行模式
+
+# ============== 训练设置 ==============
+model: configs/yolov8_dcn_se.yaml         # 模型配置文件路径
+data: dataset_local.yaml                  # 数据集配置文件 (Docker环境改为 dataset_docker.yaml)
+epochs: 300                               # 训练轮数 (优化: 200 -> 300，充分收敛)
+time: null                                # 训练时间 (小时)，设置后覆盖 epochs
+patience: 60                              # 早停耐心值 (优化: 50 -> 60)
+batch: 16                                 # 批次大小
+imgsz: 640                                # 图像大小
+save: true                                # 保存检查点
+save_period: -1                           # 保存间隔 (-1=仅保存best和last)
+cache: false                              # 缓存类型: ram, disk, false
+device: 0                                 # 设备 (0=GPU, cpu=CPU)
+workers: 4                                # 数据加载线程数
+project: results                          # 项目目录
+name: yolov8_dcn_se_optimized_v2_low_fp   # 实验名称 (v2-低误检版本)
+exist_ok: false                           # 允许覆盖已存在的项目
+pretrained: true                          # 使用预训练权重
+optimizer: AdamW                          # 优化器: SGD, Adam, AdamW, auto
+verbose: true                             # 详细输出
+seed: 0                                   # 随机种子
+deterministic: true                       # 确定性训练
+single_cls: false                         # 单类别训练
+rect: false                               # 矩形训练
+cos_lr: true                              # 余弦学习率调度 (保持启用)
+close_mosaic: 20                          # 最后几轮关闭 mosaic (优化: 15 -> 20)
+resume: false                             # 继续训练
+amp: true                                 # 自动混合精度训练
+fraction: 1.0                             # 数据集使用比例
+profile: false                            # 分析训练速度
+freeze: null                              # 冻结层数
+multi_scale: false                        # 多尺度训练
+
+# ============== 分割/分类相关 (检测任务可忽略) ==============
+overlap_mask: true                        # 分割：mask重叠
+mask_ratio: 4                             # 分割：mask下采样比例
+dropout: 0.1                              # dropout比例 (优化: 0.05 -> 0.1，增强正则化)
+
+# ============== 验证/测试设置 ==============
+val: true                                 # 训练时验证
+split: val                                # 验证集划分
+save_json: false                          # 保存JSON结果
+save_hybrid: false                        # 保存混合标签
+conf: null                                # 置信度阈值 (验证时默认0.001，训练后可调整到0.15-0.25)
+iou: 0.6                                  # NMS IoU阈值 (优化: 0.7 -> 0.6，减少严格匹配，提高召回)
+max_det: 300                              # 每张图最大检测数
+half: false                               # 半精度推理
+dnn: false                                # 使用OpenCV DNN
+plots: true                               # 绘制训练曲线
+
+# ============== 预测设置 ==============
+source: null                              # 预测源目录
+vid_stride: 1                             # 视频帧步长
+stream_buffer: false                      # 流缓冲
+visualize: false                          # 可视化特征
+augment: false                            # 预测时增强
+agnostic_nms: false                       # 类别无关NMS
+classes: null                             # 过滤类别
+retina_masks: false                       # 高分辨率分割mask
+embed: null                               # 特征嵌入层
+
+# ============== 可视化设置 ==============
+show: false                               # 显示预测结果
+save_frames: false                        # 保存视频帧
+save_txt: false                           # 保存txt结果
+save_conf: false                          # 保存置信度
+save_crop: false                          # 保存裁剪图像
+show_labels: true                         # 显示标签
+show_conf: true                           # 显示置信度
+show_boxes: true                          # 显示边界框
+line_width: null                          # 边界框线宽
+
+# ============== 导出设置 ==============
+format: torchscript                       # 导出格式
+keras: false
+optimize: false
+int8: false
+dynamic: false
+simplify: false
+opset: null
+workspace: 4
+nms: false
+
+# ============== 超参数 ==============
+lr0: 0.005                                # 初始学习率 (优化: 0.008 -> 0.005，更稳定的训练)
+lrf: 0.0005                               # 最终学习率因子 (优化: 0.001 -> 0.0005)
+momentum: 0.937                           # 动量
+weight_decay: 0.001                       # 权重衰减 (优化: 0.0005 -> 0.001，增强正则化)
+warmup_epochs: 5.0                        # 预热轮数 (保持5.0)
+warmup_momentum: 0.8                      # 预热初始动量
+warmup_bias_lr: 0.1                       # 预热初始偏置学习率
+box: 7.5                                  # box loss gain (保持)
+cls: 0.8                                  # cls loss gain (优化: 0.5 -> 0.8，更注重分类准确性)
+dfl: 1.5                                  # dfl loss gain (保持)
+pose: 12.0                                # pose loss gain
+kobj: 1.0                                 # keypoint obj loss gain
+label_smoothing: 0.0                      # 标签平滑 (保持0，对于小数据集可以考虑0.01)
+nbs: 64                                   # 标称批次大小
+
+# ============== 数据增强 - HSV ==============
+hsv_h: 0.015                              # 色调增强 (优化: 0.02 -> 0.015，减少噪声)
+hsv_s: 0.7                                # 饱和度增强 (优化: 0.8 -> 0.7，减少过度增强)
+hsv_v: 0.4                                # 明度增强 (保持)
+
+# ============== 数据增强 - 几何变换 ==============
+degrees: 3.0                              # 旋转角度 (优化: 5.0 -> 3.0，减少旋转噪声)
+translate: 0.1                            # 平移 (+/- fraction)
+scale: 0.6                                # 缩放 (优化: 0.7 -> 0.6，减少尺度噪声)
+shear: 0.0                                # 剪切 (+/- deg)
+perspective: 0.0                          # 透视变换 (+/- fraction)
+flipud: 0.0                               # 上下翻转概率
+fliplr: 0.5                               # 左右翻转概率
+bgr: 0.0                                  # BGR通道概率
+
+# ============== 数据增强 - Mosaic/Mixup ==============
+mosaic: 0.9                               # Mosaic增强概率 (优化: 1.0 -> 0.9，减少过度依赖)
+mixup: 0.1                                # Mixup增强概率 (优化: 0.15 -> 0.1，减少噪声)
+copy_paste: 0.3                           # Copy-paste增强概率 (优化: 0.5 -> 0.3，减少噪声)
+
+# ============== 其他增强 ==============
+auto_augment: randaugment                 # 自动增强策略
+erasing: 0.3                              # 随机擦除概率 (优化: 0.4 -> 0.3，减少噪声)
+crop_fraction: 1.0                       # 图像裁剪比例
+
+# ============== 其他设置 ==============
+cfg: null                                 # 自定义配置覆盖
+tracker: botsort.yaml                     # 追踪器类型
+# save_dir: results/yolov8_dcn_se_optimized_v2_low_fp  # 自动生成，无需手动设置
+
+# ============== 使用说明 ==============
+# 训练命令:
+#   python train_dcn_se.py --train-se --hyp configs/hyp_dcn_se_2.yaml
+#
+# 本配置针对问题：
+#   - JX (架线): 准确率17.4%，误检严重
+#   - LT-2 (立塔已完成): 准确率41.2%，误检多
+#   - 总体误检比: 0.38
+#
+# 预期效果：
+#   - 准确率提升: 69.92% -> 75-80%
+#   - 误检比降低: 0.38 -> 0.25-0.30
+#   - 召回率可能略有下降，但整体mAP50-95会提升
+#
+# 训练后验证建议：
+#   1. 先用默认阈值验证 (conf=0.25, iou=0.7)
+#   2. 如果召回率下降，降低conf阈值到0.15-0.20
+#   3. 如果仍有误检，降低iou阈值到0.5
+#
+# 推理时参数调整建议：
+#   # 高精度模式（减少误检）
+#   model.predict(..., conf=0.30, iou=0.5)
+#
+#   # 高召回模式（减少漏检）
+#   model.predict(..., conf=0.15, iou=0.6)
+#
+#   # 平衡模式
+#   model.predict(..., conf=0.25, iou=0.6)

@@ -21,6 +21,9 @@ YOLOv8 DCNv2 + GAM 模型验证脚本
 
     # 使用最新训练的模型
     python validate_dcn_gam.py --latest
+
+        # 用最新模型直接在测试集图片上推理，生成预测结果
+    python validate_dcn_gam.py --latest --source dataset/jsjd_dataset/test/images/ --predict
 """
 
 import os

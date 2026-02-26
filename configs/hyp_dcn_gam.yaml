@@ -1,5 +1,12 @@
-# YOLOv8 DCNv2 + GAM 训练超参数配置
-# 参照 yolov8-进度参数.txt 格式，路径已调整为工程实际位置
+# YOLOv8 DCNv2 + GAM 优化超参数配置 v1
+# 针对 GAM 注意力机制的特性进行优化
+#
+# 主要优化点：
+# 1. 启用余弦学习率调度，稳定训练
+# 2. 降低学习率，防止GAM注意力权重震荡
+# 3. 增强分类损失权重，提升准确率
+# 4. 添加正则化，防止GAM过拟合
+# 5. 针对性数据增强，提升小样本类别(LT-1)性能
 
 # ============== 基础设置 ==============
 task: detect           # YOLO 任务类型
@@ -8,28 +15,28 @@ mode: train            # 运行模式
 # ============== 训练设置 ==============
 model: configs/yolov8_dcn_gam.yaml        # 模型配置文件路径
 data: dataset_local.yaml                  # 数据集配置文件 (Docker环境改为 dataset_docker.yaml)
-epochs: 300                               # 训练轮数
+epochs: 300                               # 训练轮数 (优化: 增加训练时间，充分收敛)
 time: null                                # 训练时间 (小时)，设置后覆盖 epochs
-patience: 100                             # 早停耐心值
-batch: 4                                 # 批次大小
-imgsz: 1600                                # 图像大小
+patience: 70                              # 早停耐心值 (优化: GAM训练较慢，增加耐心)
+batch: 16                                 # 批次大小 (优化: 从4调整到16，提升训练效率)
+imgsz: 640                                # 图像大小 (优化: 从1600降到640，提升训练速度)
 save: true                                # 保存检查点
 save_period: -1                           # 保存间隔 (-1=仅保存best和last)
 cache: false                              # 缓存类型: ram, disk, false
 device: 0                                 # 设备 (0=GPU, cpu=CPU)
-workers: 4                                # 数据加载线程数
+workers: 8                                # 数据加载线程数
 project: results                          # 项目目录
-name: yolov8_dcn_gam_experiment           # 实验名称
-exist_ok: false                            # 允许覆盖已存在的项目
-pretrained: true                          # 使用预训练权重 (true=自动加载yolov8m.pt, false=从头训练)
-optimizer: auto                          # 优化器: SGD, Adam, AdamW, auto
+name: yolov8_dcn_gam_optimized_v1         # 实验名称 (GAM优化版本)
+exist_ok: false                           # 允许覆盖已存在的项目
+pretrained: true                          # 使用预训练权重
+optimizer: AdamW                          # 优化器 (优化: 从auto改为AdamW，更稳定)
 verbose: true                             # 详细输出
 seed: 0                                   # 随机种子
 deterministic: true                       # 确定性训练
 single_cls: false                         # 单类别训练
 rect: false                               # 矩形训练
-cos_lr: false                             # 余弦学习率调度
-close_mosaic: 10                          # 最后几轮关闭 mosaic
+cos_lr: true                              # 余弦学习率调度 (关键优化: false -> true)
+close_mosaic: 20                          # 最后几轮关闭 mosaic (优化: 10 -> 20)
 resume: false                             # 继续训练
 amp: true                                 # 自动混合精度训练
 fraction: 1.0                             # 数据集使用比例
@@ -40,7 +47,7 @@ multi_scale: false                        # 多尺度训练
 # ============== 分割/分类相关 (检测任务可忽略) ==============
 overlap_mask: true                        # 分割：mask重叠
 mask_ratio: 4                             # 分割：mask下采样比例
-dropout: 0.0                              # 分类：dropout比例
+dropout: 0.1                              # dropout比例 (关键优化: 0.0 -> 0.1，GAM容易过拟合)
 
 # ============== 验证/测试设置 ==============
 val: true                                 # 训练时验证
@@ -48,7 +55,7 @@ split: val                                # 验证集划分
 save_json: false                          # 保存JSON结果
 save_hybrid: false                        # 保存混合标签
 conf: null                                # 置信度阈值 (验证时默认0.001)
-iou: 0.7                                  # NMS IoU阈值
+iou: 0.6                                  # NMS IoU阈值 (优化: 0.7 -> 0.6，提升召回)
 max_det: 300                              # 每张图最大检测数
 half: false                               # 半精度推理
 dnn: false                                # 使用OpenCV DNN
@@ -88,15 +95,15 @@ workspace: 4
 nms: false
 
 # ============== 超参数 ==============
-lr0: 0.01                                 # 初始学习率
-lrf: 0.01                                 # 最终学习率因子
+lr0: 0.006                                # 初始学习率 (关键优化: 0.01 -> 0.006，GAM需要更低学习率)
+lrf: 0.0006                               # 最终学习率因子 (关键优化: 0.01 -> 0.0006)
 momentum: 0.937                           # 动量
-weight_decay: 0.0005                      # 权重衰减
-warmup_epochs: 3.0                        # 预热轮数
+weight_decay: 0.001                       # 权重衰减 (优化: 0.0005 -> 0.001，增强正则化)
+warmup_epochs: 5.0                        # 预热轮数 (优化: 3.0 -> 5.0)
 warmup_momentum: 0.8                      # 预热初始动量
 warmup_bias_lr: 0.1                       # 预热初始偏置学习率
 box: 7.5                                  # box loss gain
-cls: 0.5                                  # cls loss gain
+cls: 1.0                                  # cls loss gain (关键优化: 0.5 -> 1.0，大幅提升分类权重)
 dfl: 1.5                                  # dfl loss gain
 pose: 12.0                                # pose loss gain
 kobj: 1.0                                 # keypoint obj loss gain
@@ -104,24 +111,24 @@ label_smoothing: 0.0                      # 标签平滑
 nbs: 64                                   # 标称批次大小
 
 # ============== 数据增强 - HSV ==============
-hsv_h: 0.015                              # 色调增强
-hsv_s: 0.7                                # 饱和度增强
-hsv_v: 0.4                                # 明度增强
+hsv_h: 0.02                               # 色调增强 (优化: 0.015 -> 0.02)
+hsv_s: 0.7                                # 饱和度增强 (保持)
+hsv_v: 0.4                                # 明度增强 (保持)
 
 # ============== 数据增强 - 几何变换 ==============
-degrees: 0.0                              # 旋转角度 (+/- deg)
+degrees: 5.0                              # 旋转角度 (关键优化: 0.0 -> 5.0)
 translate: 0.1                            # 平移 (+/- fraction)
-scale: 0.5                                # 缩放 (+/- gain)
-shear: 0.0                                # 剪切 (+/- deg)
+scale: 0.6                                # 缩放 (优化: 0.5 -> 0.6)
+shear: 2.0                                # 剪切 (优化: 0.0 -> 2.0，增加多样性)
 perspective: 0.0                          # 透视变换 (+/- fraction)
 flipud: 0.0                               # 上下翻转概率
 fliplr: 0.5                               # 左右翻转概率
 bgr: 0.0                                  # BGR通道概率
 
 # ============== 数据增强 - Mosaic/Mixup ==============
-mosaic: 1.0                               # Mosaic增强概率
-mixup: 0.0                                # Mixup增强概率
-copy_paste: 0.0                           # Copy-paste增强概率
+mosaic: 1.0                               # Mosaic增强概率 (保持)
+mixup: 0.15                               # Mixup增强概率 (关键优化: 0.0 -> 0.15)
+copy_paste: 0.4                           # Copy-paste增强概率 (关键优化: 0.0 -> 0.4，针对小样本)
 
 # ============== 其他增强 ==============
 auto_augment: randaugment                 # 自动增强策略
@@ -131,4 +138,32 @@ crop_fraction: 1.0                       # 图像裁剪比例
 # ============== 其他设置 ==============
 cfg: null                                 # 自定义配置覆盖
 tracker: botsort.yaml                     # 追踪器类型
-# save_dir: results/yolov8_dcn_gam_experiment  # 自动生成，无需手动设置
+# save_dir: results/yolov8_dcn_gam_optimized_v1  # 自动生成，无需手动设置
+
+# ============== 使用说明 ==============
+# 训练命令:
+#   python train_dcn_gam.py --train --hyp configs/hyp_dcn_gam.yaml
+#
+# 本配置针对问题：
+#   - 总体准确率: 64.9% -> 目标 75%+
+#   - 总体召回率: 86.62% -> 目标 88%+
+#   - LT-1 (立塔进行中): 召回率43.75%, 准确率15.6% -> 目标召回率60%+, 准确率25%+
+#   - JC-1, LT-2 准确率低的问题
+#
+# 关键优化点：
+#   1. cos_lr=true: 余弦学习率，GAM训练更稳定
+#   2. cls=1.0: 大幅提升分类损失权重（从0.5提升到1.0），直接提升准确率
+#   3. lr0=0.006: 降低学习率，防止GAM注意力权重震荡
+#   4. dropout=0.1: 防止GAM过拟合
+#   5. mixup+copy_paste: 增强数据，提升小样本类别(LT-1)
+#   6. degrees=5.0, shear=2.0: 增加几何变换多样性
+#
+# 训练后验证建议：
+#   # 高精度模式（减少误检）
+#   model.predict(..., conf=0.30, iou=0.5)
+#
+#   # 高召回模式（减少漏检，针对LT-1）
+#   model.predict(..., conf=0.15, iou=0.6)
+#
+#   # 平衡模式（推荐）
+#   model.predict(..., conf=0.25, iou=0.6)

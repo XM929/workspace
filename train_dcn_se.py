@@ -23,6 +23,12 @@
 docker run -it --rm -v "D:\FT_YOLOV8_file\workspace:/workspace" -w /workspace yolov8:v8.25.0 bash
 python register_all.py 
 
+
+ 使用调整参数后方法：
+
+  cd D:\FT_YOLOV8_file\workspace
+  python train_dcn_se.py --train-se --hyp configs/hyp_dcn_se_1.yaml
+
 """
 
 import os
