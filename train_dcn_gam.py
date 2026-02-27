@@ -14,7 +14,7 @@ YOLOv8 DCNv2 + GAM 训练脚本
     python train_dcn_gam.py             # 检查模块可用性
     python train_dcn_gam.py --test      # 测试模型创建
     python train_dcn_gam.py --train-gam # 训练 DCNv2 + GAM 模型
-    python train_dcn_gam.py --train-gam --hyp configs/hyp_dcn_gam.yaml
+    python train_dcn_gam.py --train-gam --hyp configs/hyp_dcn_gam.yaml 
 
     # 2. 使用测试配置训练 5 轮docker
     python train_dcn_gam.py --train-gam --hyp configs/hyp_test_5epochs.yaml

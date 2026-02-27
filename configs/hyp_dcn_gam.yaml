@@ -142,7 +142,7 @@ tracker: botsort.yaml                     # 追踪器类型
 
 # ============== 使用说明 ==============
 # 训练命令:
-#   python train_dcn_gam.py --train --hyp configs/hyp_dcn_gam.yaml
+#   python train_dcn_gam.py --train-gam --hyp configs/hyp_dcn_gam.yaml
 #
 # 本配置针对问题：
 #   - 总体准确率: 64.9% -> 目标 75%+
