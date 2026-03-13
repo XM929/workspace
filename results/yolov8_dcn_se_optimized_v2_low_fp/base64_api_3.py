@@ -22,6 +22,9 @@ import base64
 
 import concurrent.futures
 
+from tif_preprocessor import TIFPreprocessor
+# 处理TIF影像
+
 os.environ["CUDA_VISIBLE_DEVICES"] = "1"
 # os.environ['NCCL_DEBUG'] = "INFO"
 
@@ -31,6 +34,26 @@ logging.basicConfig(level=logging.DEBUG, format='%(asctime)s %(message)s', datef
 logger = logging.getLogger(__name__)
 
 app = Flask(__name__)
+
+'''
+客户端 POST 请求 (JSON文件)
+          ↓
+      /detect 路由
+          ↓
+    check_input_file() → 解析JSON、base64解码
+          ↓
+    process_image() → OpenCV格式转换
+          ↓
+    批次分割 (每批最多15张)
+          ↓
+    ThreadPoolExecutor 多GPU并行推理
+          ↓
+    process_batch() → YOLO推理 + 选择中心最近的框
+          ↓
+    format_response() → 格式化输出
+          ↓
+    返回 JSON 响应
+'''
 
 class API:
     def __init__(self, model_dir='weights'):
