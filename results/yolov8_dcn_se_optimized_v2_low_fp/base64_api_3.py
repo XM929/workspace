@@ -22,6 +22,9 @@ import base64
 
 import concurrent.futures
 
+from tif_preprocessor import TIFPreprocessor
+# 处理TIF影像
+
 os.environ["CUDA_VISIBLE_DEVICES"] = "1"
 # os.environ['NCCL_DEBUG'] = "INFO"
 
